@@ -55,7 +55,7 @@ class CSS::Grammar::Actions {
 
     method pseudo-func( Str $ident, $expr --> Pair) is DEPRECATED<ast.pseudo-func> {
         my %ast = :$ident, :$expr;
-        $.build.token( %ast, :type(CSSSelector::PseudoFunction) );
+        $.build.token( %ast, :type(PseudoFunction) );
     }
 
     method warning(Str:D() $message, Str $str?, Str $explanation?) {
@@ -70,7 +70,7 @@ class CSS::Grammar::Actions {
     method eol($/) { }
 
     method element-name($/)           {
-        make $.build.token( $!xml ?? $_ !! .lc, :type(CSSValue::ElementNameComponent))
+        make $.build.token( $!xml ?? $_ !! .lc, :type(ElementNameComponent))
             given $<Id>.ast;
     }
 
@@ -121,15 +121,15 @@ class CSS::Grammar::Actions {
 
     method name($/)  {
 	my Str $name = [~] @<nmchar>».ast;
-	make $.build.token( $name, :type(CSSValue::NameComponent));
+	make $.build.token( $name, :type(NameComponent));
     }
     method num($/)   {
         my $num = $/.Rat;
         $num .= Int if $num %% 1;
-        make $.build.token($num, :type(CSSValue::NumberComponent));
+        make $.build.token($num, :type(NumberComponent));
     }
     method uint($/)  { make $/.Int }
-    method op($/)    { make make $.build.token($<c>.lc, :type(CSSValue::OperatorComponent));  }
+    method op($/)    { make make $.build.token($<c>.lc, :type(OperatorComponent));  }
 
     method stringchar:sym<escape>($/)   { make $<escape>.ast }
     method stringchar:sym<literal>($/)    { make ~$/ }
@@ -139,7 +139,7 @@ class CSS::Grammar::Actions {
 
     method !string-token($/ --> Pair) {
         my $string = [~] $<stringchar>>>.ast;
-        make $.build.token($string, :type(CSSValue::StringComponent));
+        make $.build.token($string, :type(StringComponent));
     }
 
     proto method string {*}
@@ -151,9 +151,9 @@ class CSS::Grammar::Actions {
         $.warning('unterminated string', ~$/);
     }
 
-    method id($/)    { make $.build.token( $<name>.ast, :type(CSSSelector::Id)) }
+    method id($/)    { make $.build.token( $<name>.ast, :type(Id)) }
 
-    method class($/) { make $.build.token( $<name>.ast, :type(CSSSelector::Class)) }
+    method class($/) { make $.build.token( $<name>.ast, :type(Class)) }
 
     method url-unquoted-char($/) {
         make $<char> ?? $<char>.ast !! ~$/
@@ -164,7 +164,7 @@ class CSS::Grammar::Actions {
     }
 
     method url($/)   {
-        make $.build.token( $<url>.ast, :type(CSSValue::URLComponent))
+        make $.build.token( $<url>.ast, :type(URLComponent))
             unless $<any-args>;
     }
 
@@ -180,22 +180,22 @@ class CSS::Grammar::Actions {
 
     multi method color-range($/ where $<percentage>) {
         my $range = $<num>.ast.value.&min(100).&max(0);
-        make $.build.token( $range.round, :type(CSSValue::PercentageComponent));
+        make $.build.token( $range.round, :type(PercentageComponent));
     }
 
     multi method color-range($/) {
         my $range = $<num>.ast.value.&min(255).&max(0);
-        make $.build.token( $range.round, :type(CSSValue::NumberComponent));
+        make $.build.token( $range.round, :type(NumberComponent));
     }
 
     multi method alpha-value($/ where $<percentage>) {
         my $alpha = $<num>.ast.value.&min(100).&max(0);
-        make $.build.token( $alpha.round, :type(CSSValue::PercentageComponent));
+        make $.build.token( $alpha.round, :type(PercentageComponent));
     }
 
     multi method alpha-value($/) {
         my $alpha = $<num>.ast.value.&min(1).&max(0);
-        make $.build.token( $alpha.round(.01), :type(CSSValue::NumberComponent));
+        make $.build.token( $alpha.round(.01), :type(NumberComponent));
     }
 
     method color:sym<rgb>($/)  {
@@ -214,7 +214,7 @@ class CSS::Grammar::Actions {
             ?? $id.comb.map: {$^hex-digit ~ $^hex-digit}
             !! $id.comb.map: {$^hex-digit ~ $^hex-digit2};
 
-        my $num-type = CSSValue::NumberComponent.Str;
+        my $num-type = NumberComponent.Str;
         my @color = @rgb.map: { $num-type => :16($_) };
 
         make $.build.token( @color, :type<rgb>);
@@ -229,23 +229,23 @@ class CSS::Grammar::Actions {
 
     # from the TOP (CSS1 + CSS21 + CSS3)
     method TOP($/) { make $<stylesheet>.ast }
-    method stylesheet($/) { make $.build.token( $.build.list($/), :type(CSSObject::StyleSheet)) }
+    method stylesheet($/) { make $.build.token( $.build.list($/), :type(StyleSheet)) }
 
     method charset($/)   { make $.build.at-rule($/) }
     method import($/)    { make $.build.at-rule($/) }
-    method url-string($/){ make $.build.token($<string>.ast, :type(CSSValue::URLComponent)) }
+    method url-string($/){ make $.build.token($<string>.ast, :type(URLComponent)) }
 
     method misplaced($/) {
         $.warning('ignoring out of sequence directive', ~$/)
     }
 
-    method operator($/) { make $.build.token( ~$/, :type(CSSValue::OperatorComponent)) }
+    method operator($/) { make $.build.token( ~$/, :type(OperatorComponent)) }
 
     # pseudos
-    method pseudo:sym<:element>($/)  { make $.build.token( $<element>.lc, :type(CSSSelector::PseudoElement)) }
-    method pseudo:sym<::element>($/) { make $.build.token( $<element>.lc, :type(CSSSelector::PseudoElement)) }
+    method pseudo:sym<:element>($/)  { make $.build.token( $<element>.lc, :type(PseudoElement)) }
+    method pseudo:sym<::element>($/) { make $.build.token( $<element>.lc, :type(PseudoElement)) }
     method pseudo:sym<function>($/)  { make $<pseudo-function>.ast }
-    method pseudo:sym<class>($/)     { make $.build.token( $<class>.ast, :type(CSSSelector::PseudoClass)) }
+    method pseudo:sym<class>($/)     { make $.build.token( $<class>.ast, :type(PseudoClass)) }
 
     # combinators
     method combinator:sym<adjacent>($/) { make '+' }
@@ -258,7 +258,7 @@ class CSS::Grammar::Actions {
 
     method !unicode-range($lo, $hi) {
         my UInt @range[2] = self!code-point($lo), self!code-point($hi);
-        $.build.token(@range, :type(CSSValue::UnicodeRangeComponent));
+        $.build.token(@range, :type(UnicodeRangeComponent));
     }
     multi method unicode-range($/ where $<mask>) {
         given $<mask>.Str {
@@ -274,20 +274,20 @@ class CSS::Grammar::Actions {
     # css21/css3 core - media support
     method at-rule:sym<media>($/) { make $<at-rule-media>.ast }
     method at-rule-media($/)      { make $.build.at-rule($/) }
-    method rule-list($/)          { make $.build.token( $.build.list($/), :type(CSSObject::RuleList)) }
+    method rule-list($/)          { make $.build.token( $.build.list($/), :type(RuleList)) }
     method media-list($/)         { make $.build.list($/) }
     method media-query($/)        { make $.build.list($/) }
-    method media-name($/)         { make $.build.token( $<Ident>.ast, :type(CSSValue::IdentifierComponent)) }
+    method media-name($/)         { make $.build.token( $<Ident>.ast, :type(IdentifierComponent)) }
 
     # css21/css3 core - page support
     method at-rule:sym<page>($/)  { make $<at-rule-page>.ast }
     method at-rule-page($/)       { make $.build.at-rule($/) }
-    method page-pseudo($/)        { make $.build.token( $<Ident>.ast, :type(CSSSelector::PseudoClass)) }
+    method page-pseudo($/)        { make $.build.token( $<Ident>.ast, :type(PseudoClass)) }
 
     method property($/)           { make $<Ident>.ast }
-    method ruleset($/)            { make $.build.token( $.build.node($/), :type(CSSObject::RuleSet)) }
-    method selectors($/)          { make $.build.token( $.build.list($/), :type(CSSSelector::SelectorList)) }
-    method declarations($/)       { make $.build.token( $<declaration-list>.ast, :type(CSSValue::PropertyList) ) }
+    method ruleset($/)            { make $.build.token( $.build.node($/), :type(RuleSet)) }
+    method selectors($/)          { make $.build.token( $.build.list($/), :type(SelectorList)) }
+    method declarations($/)       { make $.build.token( $<declaration-list>.ast, :type(PropertyList) ) }
     method declaration-list($/)   { make [$<declaration>>>.ast.grep: {.defined}] }
     method declaration($/)        { make $<any-declaration>.ast }
     method at-keyw($/)            { make $<Ident>.ast }
@@ -301,17 +301,17 @@ class CSS::Grammar::Actions {
             if !$<inline><expr>.caps
             || $<inline><expr>.caps.first: {! .value.ast.defined};
 
-        make $.build.token($.build.node($/), :type(CSSValue::Property));
+        make $.build.token($.build.node($/), :type(Property));
     }
     method any-value($/) { make $.build.node($/) }
 
     method term($/) { make $<term>.ast }
 
-    method expr($/) { make $.build.token( $.build.list($/), :type(CSSValue::ExpressionComponent)) }
+    method expr($/) { make $.build.token( $.build.list($/), :type(ExpressionComponent)) }
     method term1:sym<percentage>($/) { make $<percentage>.ast }
 
     method term2:sym<dimension>($/)  { make $<dimension>.ast }
-    method term2:sym<function>($/)   { make $.build.token( $<function>.ast, :type(CSSValue::FunctionComponent)) }
+    method term2:sym<function>($/)   { make $.build.token( $<function>.ast, :type(FunctionComponent)) }
 
     proto method length {*}
     method length:sym<dim>($/) { make $.build.token($<num>.ast, :type($<units>.ast)); }
@@ -341,7 +341,7 @@ class CSS::Grammar::Actions {
     method resolution:sym<dim>($/)        { make $.build.token($<num>.ast, :type($0.lc) ) }
     method dimension:sym<resolution>($/)  { make $<resolution>.ast }
 
-    method percentage($/)          { make $.build.token( $<num>.ast, :type(CSSValue::PercentageComponent)) }
+    method percentage($/)          { make $.build.token( $<num>.ast, :type(PercentageComponent)) }
 
     method decibel-units($/)       { make $/.lc }
     method decibel($/)             { make $.build.token( $<num>.ast, :type($<units>.ast)) }
@@ -355,23 +355,23 @@ class CSS::Grammar::Actions {
     method flex($/)                { make $.build.token( $<num>.ast, :type($<units>.ast)) }
     method dimension:sym<flex>($/) { make $<flex>.ast }
 
-    method term1:sym<string>($/)   { make $.build.token( $<string>.ast, :type(CSSValue::StringComponent)) }
-    method term1:sym<url>($/)      { make $.build.token( $<url>.ast, :type(CSSValue::URLComponent)) }
+    method term1:sym<string>($/)   { make $.build.token( $<string>.ast, :type(StringComponent)) }
+    method term1:sym<url>($/)      { make $.build.token( $<url>.ast, :type(URLComponent)) }
     method term1:sym<color>($/)    { make $<color>.ast }
 
-    method term1:sym<num>($/)      { make $.build.token( $<num>.ast, :type(CSSValue::NumberComponent)); }
+    method term1:sym<num>($/)      { make $.build.token( $<num>.ast, :type(NumberComponent)); }
     method term1:sym<ident>($/)    { make $<Ident>
-                                         ?? $.build.token( $<Ident>.ast, :type(CSSValue::IdentifierComponent)) 
+                                         ?? $.build.token( $<Ident>.ast, :type(IdentifierComponent)) 
                                          !! $<rel-font-length>.ast
                                    }
 
-    method term1:sym<unicode-range>($/) { make $.build.token($<unicode-range>.ast, :type(CSSValue::UnicodeRangeComponent)) }
+    method term1:sym<unicode-range>($/) { make $.build.token($<unicode-range>.ast, :type(UnicodeRangeComponent)) }
 
-    method selector($/)            { make $.build.token( $.build.list($/), :type(CSSSelector::Selector)) }
+    method selector($/)            { make $.build.token( $.build.list($/), :type(Selector)) }
 
-    method universal($/)           { make $.build.token( {element-name => ~$/}, :type(CSSValue::QnameComponent)) }
-    method qname($/)               { make $.build.token( $.build.node($/), :type(CSSValue::QnameComponent)) }
-    method simple-selector($/)     { make $.build.token( $.build.list($/), :type(CSSSelector::SelectorComponent)) }
+    method universal($/)           { make $.build.token( {element-name => ~$/}, :type(QnameComponent)) }
+    method qname($/)               { make $.build.token( $.build.node($/), :type(QnameComponent)) }
+    method simple-selector($/)     { make $.build.token( $.build.list($/), :type(SelectorComponent)) }
 
     method attrib($/)              { make $.build.list($/) }
 
@@ -393,7 +393,7 @@ class CSS::Grammar::Actions {
     }
 
     method any-pseudo-func($/) {
-        make $.build.token( .ast, :type(CSSSelector::PseudoFunction) )
+        make $.build.token( .ast, :type(PseudoFunction) )
             with $<any-function>;
     }
 
@@ -411,7 +411,7 @@ class CSS::Grammar::Actions {
     method op-sign($/) { make ~$/ }
     method op-n($/)    { make 'n' }
 
-    method AnB-expr:sym<keyw>($/) { make [ $.build.token( $<keyw>.ast, :type(CSSValue::KeywordComponent)) ] }
+    method AnB-expr:sym<keyw>($/) { make [ $.build.token( $<keyw>.ast, :type(KeywordComponent)) ] }
     method AnB-expr:sym<expr>($/) { make $.build.list($/) }
 
     method end-block($/) {

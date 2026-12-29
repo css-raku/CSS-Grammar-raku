@@ -90,14 +90,14 @@ method list($/) {
 
 method at-rule($/) {
     my %terms = $.node($/);
-    %terms{ CSSValue::AtKeywordComponent } //= .lc with $0;
-    return $.token( %terms, :type(CSSObject::AtRule));
+    %terms{ AtKeywordComponent } //= .lc with $0;
+    return $.token( %terms, :type(AtRule));
 }
 
 method func(Str:D $ident,
             $args,
-            :$type     = CSSValue::FunctionComponent,
-            :$arg-type = CSSValue::ArgumentListComponent,
+            :$type     = FunctionComponent,
+            :$arg-type = ArgumentListComponent,
             |c --> Pair) {
     my %ast = $args.isa(List)
         ?? ($arg-type => $args)
@@ -109,7 +109,7 @@ method func(Str:D $ident,
 method pseudo-func( Str $ident, $/ --> Pair) {
     my @expr := self!terms($/);
     my %ast = :$ident, :@expr;
-    $.token( %ast, :type(CSSSelector::PseudoFunction) );
+    $.token( %ast, :type(PseudoFunction) );
 }
 
 multi method decl($/, :$obj!) {

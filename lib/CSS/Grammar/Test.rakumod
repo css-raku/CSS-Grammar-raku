@@ -63,7 +63,7 @@ multi parse-tests($grammar, Str:D $input, :$parse is copy, :$actions,
             if @warnings;
     }
     else {
-        todo $_ with %todo<warnings>;
+        todo $_ with %todo<warnings> // %todo{$*RAKU.compiler.name ~ '-warnings'};
 
         if %expected<warnings>.isa('Regex') {
             my $matched = @warnings.join.match(%expected<warnings>);
